@@ -6,7 +6,7 @@ Operations workspace for **SwiftSupply**: purchase requests, vendors and invento
 - All data is kept in the browser's `localStorage` under the key `opsdesk:v1`.
 - Hash-based routing (`#/vendors`, `#/inventory`, …) so it works on any static host.
 
-**Live site:** https://opsdesk-geeti.netlify.app (use the demo manager login shown on the login page)
+**Live site:** https://opsdesk-geeti.netlify.app (use a demo login shown on the login page)
 
 ## Run locally
 
@@ -90,10 +90,13 @@ js/app.js         Login gate, router, theme, mobile sidebar, toasts, logout
   and someone with access to the browser's dev tools can bypass the login. Treat this as
   access control for convenience, not real security. Use a hosted auth provider
   (e.g. Netlify Identity, Supabase, Firebase) before storing anything sensitive.
-- **Demo manager:** log in with `manager@opsdesk.example` and `OpsDesk-Demo-2026`, or press
-  *Fill in* on the login page. It works in any browser because the account is created there on
-  first login. These details are public on purpose and only open that browser's own data.
-  To try the full approval flow, also sign up as an Employee: managers can't approve their own requests.
+- **Demo accounts:** use these details, or press *Fill in* on the login page.
+  - Manager: `manager@opsdesk.example` / `OpsDesk-Demo-2026`
+  - Employee: `employee@opsdesk.example` / `OpsDesk-Employee-2026`
+
+  They work in any browser because each account is created there on first login. These details are
+  public on purpose and only open that browser's own data. To try the full approval flow, raise a
+  request as the employee, then log out and approve it as the manager in the same browser.
 - `js/auth.js` exposes `Auth.signUp`, `Auth.login`, `Auth.logout`, `Auth.current`.
 
 ## Purchase Requests

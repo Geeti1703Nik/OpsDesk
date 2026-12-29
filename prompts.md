@@ -255,3 +255,50 @@ At line:1 char:3
    NotFoundException
     + FullyQualifiedErrorId : CommandNotFoundException
 ```
+
+## 23. Create a demo employee account
+
+*29 December 2026*
+
+```text
+create an account for a employee and share the credential
+```
+
+## 24. Report the employee login error
+
+*30 December 2026*
+
+```text
+still can log in as an employee
+
+Email
+employee@opsdesk.example
+No account found with this email. Check the spelling or sign up.
+
+Password
+OpsDesk-Employee-2026
+```
+
+## 25. Share the login details
+
+*30 December 2026*
+
+```text
+share the credential
+```
+
+## 26. Deploy the employee account
+
+*30 December 2026*
+
+```text
+deploy it to your live Netlify site?
+```
+
+## 27. Push the employee account
+
+*30 December 2026*
+
+```text
+Yes, push it
+```

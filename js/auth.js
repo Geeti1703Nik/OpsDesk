@@ -19,16 +19,27 @@
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   /**
-   * Public demo account, so reviewers can try the app without signing up.
-   * It is created in the visitor's own browser the first time it logs in, and
+   * Public demo accounts, so reviewers can try both roles without signing up.
+   * Each is created in the visitor's own browser the first time it logs in, and
    * only ever sees that browser's data. Never reuse a real password here.
    */
-  const DEMO = {
-    fullName: 'Demo Manager',
-    email: 'manager@opsdesk.example',
-    password: 'OpsDesk-Demo-2026',
-    role: 'Manager',
-  };
+  const DEMOS = [
+    {
+      id: 'u_demo_manager',
+      fullName: 'Demo Manager',
+      email: 'manager@opsdesk.example',
+      password: 'OpsDesk-Demo-2026',
+      role: 'Manager',
+    },
+    {
+      id: 'u_demo_employee',
+      fullName: 'Demo Employee',
+      email: 'employee@opsdesk.example',
+      password: 'OpsDesk-Employee-2026',
+      role: 'Employee',
+    },
+  ];
+  const demoFor = (mail) => DEMOS.find((d) => d.email === mail);
 
   /** Error carrying per-field messages: { field: message }. `_form` = whole form. */
   class AuthError extends Error {
@@ -85,18 +96,18 @@
     return issues;
   }
 
-  /** Add the demo account to this browser if it isn't there yet. */
-  async function ensureDemoUser() {
-    if (readUsers().some((u) => u.email === DEMO.email)) return;
+  /** Add a demo account to this browser if it isn't there yet. */
+  async function ensureDemoUser(demo) {
+    if (readUsers().some((u) => u.email === demo.email)) return;
     const salt = toB64(crypto.getRandomValues(new Uint8Array(16)));
-    const passwordHash = await hashPassword(DEMO.password, salt);
+    const passwordHash = await hashPassword(demo.password, salt);
     const users = readUsers(); // re-read: another tab may have added it
-    if (users.some((u) => u.email === DEMO.email)) return;
+    if (users.some((u) => u.email === demo.email)) return;
     users.push({
-      id: 'u_demo_manager',
-      fullName: DEMO.fullName,
-      email: DEMO.email,
-      role: DEMO.role,
+      id: demo.id,
+      fullName: demo.fullName,
+      email: demo.email,
+      role: demo.role,
       salt,
       passwordHash,
       createdAt: new Date().toISOString(),
@@ -105,7 +116,7 @@
   }
 
   const Auth = {
-    DEMO,
+    DEMOS,
     ROLES,
     AuthError,
     passwordIssues,
@@ -122,7 +133,7 @@
 
       if (!mail) errors.email = 'Please enter your email address.';
       else if (!EMAIL_RE.test(mail)) errors.email = 'Please enter a valid email address (e.g. name@swiftsupply.com).';
-      else if (mail === DEMO.email || readUsers().some((u) => u.email === mail))
+      else if (demoFor(mail) || readUsers().some((u) => u.email === mail))
         errors.email = 'An account with this email already exists. Try logging in instead.';
 
       if (!password) errors.password = 'Please create a password.';
@@ -169,7 +180,8 @@
       if (!password) errors.password = 'Please enter your password.';
       if (Object.keys(errors).length) throw new AuthError(errors);
 
-      if (mail === DEMO.email) await ensureDemoUser();
+      const demo = demoFor(mail);
+      if (demo) await ensureDemoUser(demo);
       const user = readUsers().find((u) => u.email === mail);
       if (!user) throw new AuthError({ email: 'No account found with this email. Check the spelling or sign up.' });
 

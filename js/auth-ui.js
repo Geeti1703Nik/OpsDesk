@@ -64,24 +64,28 @@
           </form>
           <p class="auth-switch">New to OpsDesk? <a href="#/signup">Create an account</a></p>
           <div class="auth-demo">
-            <div>
-              <strong>Just looking? Use the demo manager</strong>
-              <dl>
-                <dt>Email</dt><dd>${UI.esc(Auth.DEMO.email)}</dd>
-                <dt>Password</dt><dd>${UI.esc(Auth.DEMO.password)}</dd>
-              </dl>
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" id="demo-fill">Fill in</button>
+            <strong>Just looking? Use a demo account</strong>
+            ${Auth.DEMOS.map((d, i) => `
+              <div class="auth-demo-row">
+                <dl>
+                  <dt>${UI.esc(d.role)}</dt><dd>${UI.esc(d.email)}</dd>
+                  <dt>Password</dt><dd>${UI.esc(d.password)}</dd>
+                </dl>
+                <button type="button" class="btn btn-ghost btn-sm" data-demo="${i}" aria-label="Fill in the demo ${UI.esc(d.role.toLowerCase())} login">Fill in</button>
+              </div>`).join('')}
           </div>`);
       },
       mount(root) {
-        root.querySelector('#demo-fill').addEventListener('click', () => {
-          const form = root.querySelector('#auth-form');
-          [['email', Auth.DEMO.email], ['password', Auth.DEMO.password]].forEach(([name, value]) => {
-            form.elements[name].value = value;
-            form.elements[name].dispatchEvent(new Event('input', { bubbles: true })); // clears old errors
+        root.querySelectorAll('[data-demo]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const demo = Auth.DEMOS[btn.dataset.demo];
+            const form = root.querySelector('#auth-form');
+            ['email', 'password'].forEach((name) => {
+              form.elements[name].value = demo[name];
+              form.elements[name].dispatchEvent(new Event('input', { bubbles: true })); // clears old errors
+            });
+            form.querySelector('button[type=submit]').focus();
           });
-          form.querySelector('button[type=submit]').focus();
         });
       },
       submit: (data) => Auth.login(data),
