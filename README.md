@@ -6,6 +6,8 @@ Operations workspace for **SwiftSupply**: purchase requests, vendors and invento
 - All data is kept in the browser's `localStorage` under the key `opsdesk:v1`.
 - Hash-based routing (`#/vendors`, `#/inventory`, …) so it works on any static host.
 
+**Live site:** https://opsdesk-geeti.netlify.app (use the demo manager login shown on the login page)
+
 ## Run locally
 
 Serve the folder over `http://localhost` (sign-up needs a secure context, so opening

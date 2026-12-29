@@ -231,3 +231,27 @@ create an account for mnager and share the credinatol
 ```text
 Yes, push it
 ```
+
+## 21. Deploy with the Netlify CLI
+
+*29 December 2026*
+
+```text
+you do it using netlify cli
+```
+
+## 22. Fix a Netlify CLI error
+
+*29 December 2026* · Windows username removed.
+
+```text
+& : The term 'C:\Users\[removed]\AppData\Roaming\npm\netlify.cmd' is not recognized as the name of a 
+cmdlet, function, script file, or operable program. Check the spelling of the name, or if a path was 
+included, verify that the path is correct and try again.
+At line:1 char:3
++ & "$env:APPDATA\npm\netlify.cmd" login
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : ObjectNotFound: (C:\Users\[removed]\...npm\netlify.cmd:String) [], Command 
+   NotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+```
