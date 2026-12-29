@@ -1,0 +1,6 @@
+# Used only when the site is connected to a Git repository.
+# For drag-and-drop deploys, run `python build.py` and upload the dist folder;
+# its _headers file carries the security and caching headers.
+[build]
+  command = "python3 build.py"
+  publish = "dist"
