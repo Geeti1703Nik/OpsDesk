@@ -18,6 +18,18 @@
   const ITERATIONS = 150000;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
+  /**
+   * Public demo account, so reviewers can try the app without signing up.
+   * It is created in the visitor's own browser the first time it logs in, and
+   * only ever sees that browser's data. Never reuse a real password here.
+   */
+  const DEMO = {
+    fullName: 'Demo Manager',
+    email: 'manager@opsdesk.example',
+    password: 'OpsDesk-Demo-2026',
+    role: 'Manager',
+  };
+
   /** Error carrying per-field messages: { field: message }. `_form` = whole form. */
   class AuthError extends Error {
     constructor(errors) {
@@ -73,7 +85,27 @@
     return issues;
   }
 
+  /** Add the demo account to this browser if it isn't there yet. */
+  async function ensureDemoUser() {
+    if (readUsers().some((u) => u.email === DEMO.email)) return;
+    const salt = toB64(crypto.getRandomValues(new Uint8Array(16)));
+    const passwordHash = await hashPassword(DEMO.password, salt);
+    const users = readUsers(); // re-read: another tab may have added it
+    if (users.some((u) => u.email === DEMO.email)) return;
+    users.push({
+      id: 'u_demo_manager',
+      fullName: DEMO.fullName,
+      email: DEMO.email,
+      role: DEMO.role,
+      salt,
+      passwordHash,
+      createdAt: new Date().toISOString(),
+    });
+    writeUsers(users);
+  }
+
   const Auth = {
+    DEMO,
     ROLES,
     AuthError,
     passwordIssues,
@@ -90,7 +122,7 @@
 
       if (!mail) errors.email = 'Please enter your email address.';
       else if (!EMAIL_RE.test(mail)) errors.email = 'Please enter a valid email address (e.g. name@swiftsupply.com).';
-      else if (readUsers().some((u) => u.email === mail))
+      else if (mail === DEMO.email || readUsers().some((u) => u.email === mail))
         errors.email = 'An account with this email already exists. Try logging in instead.';
 
       if (!password) errors.password = 'Please create a password.';
@@ -137,6 +169,7 @@
       if (!password) errors.password = 'Please enter your password.';
       if (Object.keys(errors).length) throw new AuthError(errors);
 
+      if (mail === DEMO.email) await ensureDemoUser();
       const user = readUsers().find((u) => u.email === mail);
       if (!user) throw new AuthError({ email: 'No account found with this email. Check the spelling or sign up.' });
 

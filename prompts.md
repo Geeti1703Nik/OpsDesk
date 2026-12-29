@@ -1,6 +1,7 @@
 # Prompts
 
-The prompts I gave to Claude Code to build and publish OpsDesk, in order and word for word.
+The prompts I gave to Claude Code to build and publish OpsDesk, in order and word for word
+(except where a note says something was removed).
 
 ## 1. Basic structure
 
@@ -191,4 +192,42 @@ Yes, make it public
 
 ```text
 In the assignment instructions, it was also mentioned that you have to keep all the prompts in prompts.md files and save that files in the repo.
+```
+
+## 17. Ask for the deploy link
+
+*29 December 2026*
+
+```text
+give me the deploy link
+```
+
+## 18. Fix a login error
+
+*29 December 2026* · Email and password removed because this repository is public.
+
+```text
+i want to log in with this info
+
+Email: [removed]
+
+Password: [removed]
+
+to opsDesk it gives me an error
+```
+
+## 19. Create a manager account
+
+*29 December 2026*
+
+```text
+create an account for mnager and share the credinatol
+```
+
+## 20. Push the demo account
+
+*29 December 2026*
+
+```text
+Yes, push it
 ```

@@ -62,7 +62,27 @@
             ${field({ name: 'password', label: 'Password', type: 'password', autocomplete: 'current-password', placeholder: 'Your password' })}
             <button class="btn btn-primary btn-block" type="submit"><span class="spinner"></span><span class="label">Log in</span></button>
           </form>
-          <p class="auth-switch">New to OpsDesk? <a href="#/signup">Create an account</a></p>`);
+          <p class="auth-switch">New to OpsDesk? <a href="#/signup">Create an account</a></p>
+          <div class="auth-demo">
+            <div>
+              <strong>Just looking? Use the demo manager</strong>
+              <dl>
+                <dt>Email</dt><dd>${UI.esc(Auth.DEMO.email)}</dd>
+                <dt>Password</dt><dd>${UI.esc(Auth.DEMO.password)}</dd>
+              </dl>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="demo-fill">Fill in</button>
+          </div>`);
+      },
+      mount(root) {
+        root.querySelector('#demo-fill').addEventListener('click', () => {
+          const form = root.querySelector('#auth-form');
+          [['email', Auth.DEMO.email], ['password', Auth.DEMO.password]].forEach(([name, value]) => {
+            form.elements[name].value = value;
+            form.elements[name].dispatchEvent(new Event('input', { bubbles: true })); // clears old errors
+          });
+          form.querySelector('button[type=submit]').focus();
+        });
       },
       submit: (data) => Auth.login(data),
       success: (user) => `Welcome back, ${user.fullName.split(' ')[0]}`,

@@ -88,6 +88,10 @@ js/app.js         Login gate, router, theme, mobile sidebar, toasts, logout
   and someone with access to the browser's dev tools can bypass the login. Treat this as
   access control for convenience, not real security. Use a hosted auth provider
   (e.g. Netlify Identity, Supabase, Firebase) before storing anything sensitive.
+- **Demo manager:** log in with `manager@opsdesk.example` and `OpsDesk-Demo-2026`, or press
+  *Fill in* on the login page. It works in any browser because the account is created there on
+  first login. These details are public on purpose and only open that browser's own data.
+  To try the full approval flow, also sign up as an Employee: managers can't approve their own requests.
 - `js/auth.js` exposes `Auth.signUp`, `Auth.login`, `Auth.logout`, `Auth.current`.
 
 ## Purchase Requests
