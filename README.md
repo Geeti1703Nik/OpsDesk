@@ -185,7 +185,8 @@ this browser only, and they are **not** included in the JSON backup export.
 
 - **Dashboard** cards: Total Requests, Pending Approvals (for a manager, how many they can decide),
   Approved This Month, Total Spend, Low-Stock Items and Contracts Expiring Soon (within 60 days).
-  Each card opens the matching list, already filtered.
+  Each card opens the matching list, already filtered. Pending Approvals and Approved This Month are
+  shown to managers only; employees see the status of their own requests on the Purchase Requests page.
 - **Spend** is the estimated cost of *approved* requests, dated by when they were approved.
   Pending and rejected requests don't count.
 - **Reports** has a period filter (30 days, 90 days, 12 months, this year, all time) and four charts:

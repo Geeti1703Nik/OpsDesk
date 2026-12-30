@@ -1409,3 +1409,6 @@ button.quick-item { width: 100%; border: 0; background: transparent; font: inher
 .page-actions, .topbar-user { flex-shrink: 0; }
 .page-actions .btn, .topbar-user .btn { white-space: nowrap; }
 @media (max-width: 640px) { .page-actions { flex-wrap: wrap; } }
+
+/* Employee dashboard: four cards, two per row on smaller screens */
+@media (min-width: 1101px) { .dash-cards.dash-cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

@@ -334,3 +334,27 @@ add most of the famous companies worldwide on the vendor section to select on bo
 ```text
 Yes, publish both
 ```
+
+## 32. Ask how to print or download a PDF
+
+*30 December 2026*
+
+```text
+how can I print or download as PDF for an approved purchase request on both dashboards manger and employee
+```
+
+## 33. Remove approval status from the employee dashboard
+
+*30 December 2026*
+
+```text
+remove status section for approve and reject from employee dashboard just keep it for manager dashboard
+```
+
+## 34. Publish the dashboard change
+
+*30 December 2026*
+
+```text
+Yes, publish both
+```

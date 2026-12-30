@@ -91,8 +91,8 @@
         },
         {
           key: 'pending', tone: 'yellow', icon: icon.clock, label: 'Pending Approvals', value: sum.pending,
-          sub: manager ? (sum.pendingForMe ? `${plural(sum.pendingForMe, 'needs', 'need')} your review` : 'None waiting on you') : 'Waiting for a manager',
-          urgent: manager && sum.pendingForMe > 0,
+          sub: sum.pendingForMe ? `${plural(sum.pendingForMe, 'needs', 'need')} your review` : 'None waiting on you',
+          urgent: sum.pendingForMe > 0,
         },
         {
           key: 'approved', tone: 'green', icon: icon.check, label: 'Approved This Month', value: sum.approvedThisMonth,
@@ -111,7 +111,7 @@
           key: 'contracts', tone: 'amber', icon: icon.calendar, label: 'Contracts Expiring Soon', value: sum.expiring,
           sub: `Within ${Vendors.EXPIRY_WARNING_DAYS} days${sum.expired ? ` · ${sum.expired} already expired` : ''}`,
         },
-      ];
+      ].filter((c) => manager || !['pending', 'approved'].includes(c.key)); // approval cards are for managers only
 
       return `<div class="dash-page">
         <section class="hero reveal">
@@ -123,7 +123,7 @@
           <div class="hero-art" aria-hidden="true"><span></span><span></span><span></span></div>
         </section>
 
-        <section class="dash-cards" aria-label="Summary">
+        <section class="dash-cards ${manager ? '' : 'dash-cards-4'}" aria-label="Summary">
           ${cards
             .map(
               (c, i) => `
