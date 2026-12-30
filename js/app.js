@@ -72,6 +72,8 @@
       const wasOut = root.dataset.auth !== 'in';
       app.current = name;
       root.dataset.auth = 'in';
+      root.dataset.page = name; // the dashboard has its own, larger search bar
+      if (changed && window.OpsSearch) OpsSearch.clear();
       authRoot.innerHTML = '';
 
       const paint = () => {

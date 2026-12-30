@@ -358,3 +358,35 @@ remove status section for approve and reject from employee dashboard just keep i
 ```text
 Yes, publish both
 ```
+
+## 35. Remove approve and reject from the employee dashboard
+
+*30 December 2026*
+
+```text
+remove the approve and reject option from employee dashbord
+```
+
+## 36. Ask for global search on both dashboards
+
+*30 December 2026*
+
+```text
+add  this feature Global search bar that searches across requests, vendors and inventory on both dashboard manager and employee
+```
+
+## 37. Make the search bar bigger
+
+*30 December 2026*
+
+```text
+Yes, make it bigger
+```
+
+## 38. Publish the bigger search bar
+
+*30 December 2026*
+
+```text
+Yes, publish both
+```

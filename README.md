@@ -74,7 +74,7 @@ js/requests-view.js  Purchase Requests page: table, search, filters, form, detai
 js/vendors-view.js   Vendors page: stats, filters, table, add/edit form, delete confirm
 js/inventory-view.js Inventory page: stock table, Stock In/Out, Raise Request
 js/notifications.js  Top-bar bell listing low-stock alerts
-js/search.js      Global search in the top bar
+js/search.js      Global search: large bar on the dashboard, small one in the top bar
 js/dashboard-view.js Dashboard: six summary cards, recent activity, quick actions
 js/ai-insights-view.js AI Insights panel on the Reports page
 js/reports-view.js   Reports page: period filter, four charts, CSV export buttons
@@ -176,8 +176,8 @@ this browser only, and they are **not** included in the JSON backup export.
 
 ## Global search
 
-- The search box in the top bar is on both the employee and manager dashboards, and on every other page.
-  On phones, tap the search icon. **Ctrl+K** (or Cmd+K) also opens it.
+- Both the employee and manager dashboards have a large search bar under the greeting. Every other page has a
+  small one in the top bar (on phones, tap the search icon). **Ctrl+K** (or Cmd+K) jumps to it.
 - It searches purchase requests, vendors and inventory together. Use the arrow keys and Enter, or click a result.
 - Employees only find their own requests; managers find everyone's.
 

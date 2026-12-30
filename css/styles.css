@@ -1412,3 +1412,13 @@ button.quick-item { width: 100%; border: 0; background: transparent; font: inher
 
 /* Employee dashboard: four cards, two per row on smaller screens */
 @media (min-width: 1101px) { .dash-cards.dash-cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Large search bar on the dashboard; it replaces the small one in the top bar there */
+[data-page='dashboard'] .topbar .search, [data-page='dashboard'] .topbar .search-btn { display: none; }
+.dash-search { position: relative; z-index: 10; width: 100%; height: 58px; margin-bottom: 22px; padding: 0 18px; gap: 12px; border-radius: var(--radius); box-shadow: var(--shadow); }
+.dash-search > svg { width: 22px; height: 22px; color: var(--primary); }
+.dash-search input { height: 100%; font-size: 16px; }
+.dash-search kbd { flex-shrink: 0; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); font: 600 12px 'Inter', sans-serif; white-space: nowrap; }
+.dash-search .gs-panel { left: 0; right: 0; width: auto; }
+@media (max-width: 900px) { .dash-search kbd { display: none; } }
+@media (max-width: 640px) { .dash-search { height: 52px; padding: 0 14px; margin-bottom: 16px; } }

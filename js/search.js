@@ -1,6 +1,6 @@
 /**
- * Global search in the top bar: purchase requests, vendors and inventory in
- * one list. Results follow the same rules as the pages themselves, so an
+ * Global search: purchase requests, vendors and inventory in one list. It's a
+ * large bar on the dashboard and a small one in the top bar everywhere else. Results follow the same rules as the pages themselves, so an
  * employee only ever finds their own requests.
  */
 (function () {
@@ -8,9 +8,6 @@
 
   const { esc } = UI;
   const topbar = document.querySelector('.topbar');
-  const box = document.getElementById('global-search');
-  const input = document.getElementById('global-q');
-  const panel = document.getElementById('global-results');
   const toggle = document.getElementById('search-btn');
   const PER_GROUP = 5;
 
@@ -21,9 +18,6 @@
   };
 
   icon.companies = icon.vendors;
-
-  let options = []; // what each visible option does when chosen
-  let active = -1;
 
   /** Go to a page, or redraw it if we're already there. */
   function goTo(route) {
@@ -82,127 +76,154 @@
     return `${esc(s.slice(0, at))}<mark>${esc(s.slice(at, at + q.length))}</mark>${esc(s.slice(at + q.length))}`;
   }
 
-  function option(cls, run, html) {
-    options.push(run);
-    const n = options.length - 1;
-    return `<div class="gs-item ${cls}" role="option" id="gs-opt-${n}" data-opt="${n}" aria-selected="false">${html}</div>`;
+  /**
+   * Connect a search box (an input plus a results panel). `onClear` runs when
+   * the search is finished or cancelled. Returns { clear, close, focus, contains }.
+   */
+  function connect(box, onClear = () => {}) {
+    const input = box.querySelector('input');
+    const panel = box.querySelector('.gs-panel');
+    let options = []; // what each visible option does when chosen
+    let active = -1;
+    let timer;
+
+    function option(cls, run, html) {
+      options.push(run);
+      const n = options.length - 1;
+      return `<div class="gs-item ${cls}" role="option" id="${panel.id}-${n}" data-opt="${n}" aria-selected="false">${html}</div>`;
+    }
+
+    function draw() {
+      const user = Auth.current();
+      const q = input.value.trim();
+      options = [];
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
+      if (!user || !q) return close();
+
+      const html = GROUPS.map((g) => {
+        const found = g.find(q, user);
+        if (!found.length) return '';
+        const items = found.slice(0, PER_GROUP).map((x) =>
+          option(
+            '',
+            () => g.open(x),
+            `<span class="gs-icon gs-${g.key}">${icon[g.key]}</span>
+             <span class="gs-text"><strong>${mark(g.title(x), q)}</strong><small>${mark(g.sub(x), q)}</small></span>
+             ${g.side(x)}`
+          )
+        );
+        if (found.length > PER_GROUP) items.push(option('gs-all', () => g.all(q), `View all ${found.length} in ${esc(g.label)}`));
+        return `<div role="group" aria-label="${esc(g.label)}">
+          <div class="gs-head" aria-hidden="true"><span>${esc(g.label)}</span><span>${found.length}</span></div>${items.join('')}</div>`;
+      }).join('');
+
+      panel.innerHTML = html || `<p class="gs-empty">Nothing found for “${esc(q)}”.</p>`;
+      panel.hidden = false;
+      panel.scrollTop = 0;
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    function close() {
+      panel.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    /** Empty the box and hide the results. */
+    function clear() {
+      clearTimeout(timer);
+      input.value = '';
+      panel.innerHTML = '';
+      options = [];
+      active = -1;
+      close();
+      onClear();
+    }
+
+    function setActive(n) {
+      if (!options.length) return;
+      active = (n + options.length) % options.length;
+      panel.querySelectorAll('[data-opt]').forEach((el, i) => {
+        el.classList.toggle('is-active', i === active);
+        el.setAttribute('aria-selected', String(i === active));
+        if (i === active) el.scrollIntoView({ block: 'nearest' });
+      });
+      input.setAttribute('aria-activedescendant', `${panel.id}-${active}`);
+    }
+
+    function choose(n) {
+      const run = options[n];
+      if (!run) return;
+      clear();
+      input.blur();
+      run();
+    }
+
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(draw, 120);
+    });
+    input.addEventListener('focus', () => {
+      if (input.value.trim()) draw();
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (panel.hidden) draw();
+        e.preventDefault();
+        if (e.key === 'ArrowDown') setActive(active + 1);
+        else setActive(active < 0 ? -1 : active - 1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(timer);
+        const picked = active;
+        if (picked < 0) draw(); // Enter pressed before the results caught up
+        choose(picked < 0 ? 0 : picked);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        clear();
+        input.blur();
+      }
+    });
+
+    // Keep focus in the box while clicking a result.
+    panel.addEventListener('mousedown', (e) => e.preventDefault());
+    panel.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-opt]');
+      if (el) choose(Number(el.dataset.opt));
+    });
+
+    return {
+      clear,
+      close,
+      contains: (el) => box.contains(el),
+      focus() {
+        input.focus();
+        input.select();
+      },
+    };
   }
 
-  function draw() {
-    const user = Auth.current();
-    const q = input.value.trim();
-    options = [];
-    active = -1;
-    input.removeAttribute('aria-activedescendant');
-    if (!user || !q) return close();
-
-    const html = GROUPS.map((g) => {
-      const found = g.find(q, user);
-      if (!found.length) return '';
-      const items = found.slice(0, PER_GROUP).map((x) =>
-        option(
-          '',
-          () => g.open(x),
-          `<span class="gs-icon gs-${g.key}">${icon[g.key]}</span>
-           <span class="gs-text"><strong>${mark(g.title(x), q)}</strong><small>${mark(g.sub(x), q)}</small></span>
-           ${g.side(x)}`
-        )
-      );
-      if (found.length > PER_GROUP) items.push(option('gs-all', () => g.all(q), `View all ${found.length} in ${esc(g.label)}`));
-      return `<div role="group" aria-label="${esc(g.label)}">
-        <div class="gs-head" aria-hidden="true"><span>${esc(g.label)}</span><span>${found.length}</span></div>${items.join('')}</div>`;
-    }).join('');
-
-    panel.innerHTML = html || `<p class="gs-empty">Nothing found for “${esc(q)}”.</p>`;
-    panel.hidden = false;
-    input.setAttribute('aria-expanded', 'true');
-  }
-
-  function close() {
-    panel.hidden = true;
-    input.setAttribute('aria-expanded', 'false');
-    input.removeAttribute('aria-activedescendant');
-  }
-
-  /** Empty the box and hide everything (also used on logout). */
-  function clear() {
-    clearTimeout(timer);
-    input.value = '';
-    panel.innerHTML = '';
-    options = [];
-    active = -1;
-    close();
-    showOnMobile(false);
-  }
-
+  // ---- Top bar (every page except the dashboard) ----
   function showOnMobile(on) {
     topbar.classList.toggle('search-open', on);
     toggle.setAttribute('aria-expanded', String(on));
   }
+  const small = connect(document.getElementById('global-search'), () => showOnMobile(false));
+  let big = null; // the dashboard's bar, while the dashboard is open
 
-  function setActive(n) {
-    if (!options.length) return;
-    active = (n + options.length) % options.length;
-    panel.querySelectorAll('[data-opt]').forEach((el, i) => {
-      el.classList.toggle('is-active', i === active);
-      el.setAttribute('aria-selected', String(i === active));
-      if (i === active) el.scrollIntoView({ block: 'nearest' });
-    });
-    input.setAttribute('aria-activedescendant', `gs-opt-${active}`);
-  }
-
-  function choose(n) {
-    const run = options[n];
-    if (!run) return;
-    clear();
-    input.blur();
-    run();
-  }
-
-  let timer;
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    timer = setTimeout(draw, 120);
-  });
-  input.addEventListener('focus', () => {
-    if (input.value.trim()) draw();
-  });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      if (panel.hidden) draw();
-      e.preventDefault();
-      if (e.key === 'ArrowDown') setActive(active + 1);
-      else setActive(active < 0 ? -1 : active - 1);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      clearTimeout(timer);
-      const picked = active;
-      if (picked < 0) draw(); // Enter pressed before the results caught up
-      choose(picked < 0 ? 0 : picked);
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      clear();
-      input.blur();
-    }
+  toggle.addEventListener('click', () => {
+    if (topbar.classList.contains('search-open')) return small.clear();
+    showOnMobile(true);
+    small.focus();
   });
 
-  // Keep focus in the box while clicking a result.
-  panel.addEventListener('mousedown', (e) => e.preventDefault());
-  panel.addEventListener('click', (e) => {
-    const el = e.target.closest('[data-opt]');
-    if (el) choose(Number(el.dataset.opt));
-  });
   document.addEventListener('click', (e) => {
-    if (!box.contains(e.target) && !toggle.contains(e.target)) {
-      close();
+    if (!small.contains(e.target) && !toggle.contains(e.target)) {
+      small.close();
       showOnMobile(false);
     }
-  });
-  toggle.addEventListener('click', () => {
-    const on = !topbar.classList.contains('search-open');
-    if (!on) return clear();
-    showOnMobile(true);
-    input.focus();
+    if (big && !big.contains(e.target)) big.close();
   });
 
   // Ctrl+K / Cmd+K jumps to search from anywhere (but not over an open dialog).
@@ -210,10 +231,16 @@
     if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'k') return;
     if (document.documentElement.dataset.auth !== 'in' || document.body.classList.contains('modal-open')) return;
     e.preventDefault();
+    if (document.documentElement.dataset.page === 'dashboard' && big) return big.focus();
     showOnMobile(true);
-    input.focus();
-    input.select();
+    small.focus();
   });
 
-  window.OpsSearch = { clear };
+  window.OpsSearch = {
+    clear: () => small.clear(),
+    /** Connect the large bar each time the dashboard is drawn. */
+    connectDashboard(box) {
+      big = connect(box);
+    },
+  };
 })();

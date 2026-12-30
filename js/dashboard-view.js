@@ -17,6 +17,7 @@
     vendor: '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>',
     box: '<svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
     globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
     chart: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
     arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
@@ -123,6 +124,14 @@
           <div class="hero-art" aria-hidden="true"><span></span><span></span><span></span></div>
         </section>
 
+        <div class="search dash-search reveal" id="dash-search" role="search" style="--d:40ms">
+          ${icon.search}
+          <input type="search" placeholder="Search requests, vendors and inventory…" autocomplete="off" maxlength="100"
+            role="combobox" aria-label="Search requests, vendors and inventory" aria-autocomplete="list" aria-expanded="false" aria-controls="dash-results" />
+          <kbd aria-hidden="true">Ctrl K</kbd>
+          <div class="gs-panel" id="dash-results" role="listbox" aria-label="Search results" hidden></div>
+        </div>
+
         <section class="dash-cards ${manager ? '' : 'dash-cards-4'}" aria-label="Summary">
           ${cards
             .map(
@@ -179,6 +188,7 @@
 
     mount(root, app) {
       const page = root.querySelector('.dash-page');
+      OpsSearch.connectDashboard(page.querySelector('#dash-search'));
       const cur = Reports.currency();
       page.querySelectorAll('[data-count-to]').forEach((el) => {
         const money = !!el.dataset.money;
