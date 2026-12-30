@@ -102,6 +102,11 @@
       return Store.list(COLLECTION).sort(byName);
     },
 
+    /** True if the search text appears in the item's name, category, location or unit. */
+    matches(i, q) {
+      return [i.name, i.category, i.location, i.unit].join(' ').toLowerCase().includes(String(q).trim().toLowerCase());
+    },
+
     get(id) {
       return Store.get(COLLECTION, id);
     },

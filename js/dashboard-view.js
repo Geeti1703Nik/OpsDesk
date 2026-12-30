@@ -44,7 +44,7 @@
     requestAnimationFrame(step);
   }
 
-  const ACTION_TEXT = { submitted: 'submitted', approved: 'approved', rejected: 'rejected' };
+  const ACTION_TEXT = { submitted: 'submitted', approved: 'approved', rejected: 'rejected', commented: 'commented on' };
 
   function activityHTML(user) {
     const items = Requests.recentActivity(user, 6);
@@ -62,7 +62,7 @@
           <span class="act-dot act-${esc(a.action)}"></span>
           <span class="act-body">
             <span><strong>${esc(a.byName)}</strong> ${esc(ACTION_TEXT[a.action] || a.action)} <span class="pr-id">${esc(a.request.number)}</span></span>
-            <small class="muted">${esc(a.request.itemName)} · ${esc(UI.money(a.request.estimatedCost, a.request.currency))}</small>
+            <small class="muted">${a.text ? esc(a.text) : `${esc(a.request.itemName)} · ${esc(UI.money(a.request.estimatedCost, a.request.currency))}`}</small>
           </span>
           <time class="muted" datetime="${esc(a.at)}" title="${esc(UI.dateTime(a.at))}">${esc(UI.timeAgo(a.at))}</time>
         </button>

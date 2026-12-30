@@ -107,7 +107,7 @@
       if (filters.location && i.location !== filters.location) return false;
       if (filters.stock === 'low' && !Inventory.isLow(i)) return false;
       if (filters.stock === 'ok' && Inventory.isLow(i)) return false;
-      if (q && ![i.name, i.category, i.location, i.unit].join(' ').toLowerCase().includes(q)) return false;
+      if (q && !Inventory.matches(i, q)) return false;
       return true;
     });
   }

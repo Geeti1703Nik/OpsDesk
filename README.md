@@ -62,6 +62,7 @@ js/auth-ui.js     Login and Sign Up screens, form validation display
 js/ui.js          Shared helpers: escaping, money/date formatting, badges, modal/drawer
 js/docs.js        Docs: uploaded files in IndexedDB (type/size/signature checks)
 js/requests.js    Requests: create, visibility rules, approve/reject service
+js/request-pdf.js Approved request as an A4 page: print and PDF download
 js/vendors.js     Vendors: validation, create/update/delete, contract status
 js/inventory.js   Inventory: items, Stock In/Out with movement log, low-stock rules
 js/reports.js     Dashboard figures, chart data and CSV export
@@ -72,6 +73,7 @@ js/requests-view.js  Purchase Requests page: table, search, filters, form, detai
 js/vendors-view.js   Vendors page: stats, filters, table, add/edit form, delete confirm
 js/inventory-view.js Inventory page: stock table, Stock In/Out, Raise Request
 js/notifications.js  Top-bar bell listing low-stock alerts
+js/search.js      Global search in the top bar
 js/dashboard-view.js Dashboard: six summary cards, recent activity, quick actions
 js/ai-insights-view.js AI Insights panel on the Reports page
 js/reports-view.js   Reports page: period filter, four charts, CSV export buttons
@@ -120,6 +122,21 @@ js/app.js         Login gate, router, theme, mobile sidebar, toasts, logout
 - Every request keeps an append-only history (Submitted / Approved / Rejected) with who, their role,
   when, and any comment or reason, shown as a timeline in the details panel.
 
+### Comments
+
+- Open a request to chat about it. The employee who raised it and any manager can write, before or after
+  the decision. Other employees can't see the request or its comments.
+- The list shows a comment count, highlighted as "2 new" until you open the request. Comments also appear
+  in the dashboard's recent activity.
+- With no backend, both people must use the same browser: comments don't travel between devices.
+
+### Print and PDF
+
+- An **approved** request has **Print** and **Download PDF** buttons, for both the employee and managers.
+- The A4 page has the request details, reason, approver, date and comment, and attachment names.
+  The chat isn't included.
+- The PDF is drawn as an image, so any language or currency symbol works, but its text can't be selected.
+
 Uploaded files are stored in the browser's **IndexedDB** (database `opsdesk-files`), not
 localStorage, which only holds about 5 MB in total. Files are checked by type, extension and
 their first bytes, so a renamed file can't pass as a PDF. Like the rest of the data they stay in
@@ -149,6 +166,13 @@ this browser only, and they are **not** included in the JSON backup export.
   brings stock to 2× the minimum, a reason, and High priority if the item is out of stock.
   You still pick the vendor and the cost. The request is linked to the item, and the row shows "PR-0008 pending" until it's decided.
 - The **bell** in the top bar shows the number of low-stock items and lists them, each with Raise Request.
+
+## Global search
+
+- The search box in the top bar is on both the employee and manager dashboards, and on every other page.
+  On phones, tap the search icon. **Ctrl+K** (or Cmd+K) also opens it.
+- It searches purchase requests, vendors and inventory together. Use the arrow keys and Enter, or click a result.
+- Employees only find their own requests; managers find everyone's.
 
 ## Dashboard & Reports
 

@@ -3,7 +3,9 @@
  *
  * Every rule (who can see / approve / reject what) is enforced here, not just
  * hidden in the UI. Each request carries a `history` array: an append-only log
- * of { at, action, byId, byName, byRole, note }.
+ * of { at, action, byId, byName, byRole, note }. `comments` holds the
+ * conversation ({ id, at, byId, byName, byRole, text }) and `commentReads`
+ * when each user last read it.
  *
  * Note: rules run in the browser, so they guide honest users but can be
  * bypassed with dev tools. A backend is needed for tamper-proof approvals.
@@ -17,6 +19,7 @@
 
   /** Managers may not approve or reject requests they raised themselves (separation of duties). */
   const BLOCK_SELF_APPROVAL = true;
+  const MAX_COMMENT = 1000;
 
   class ValidationError extends Error {
     constructor(errors) {
@@ -54,6 +57,7 @@
   const Requests = {
     PRIORITIES,
     STATUSES,
+    MAX_COMMENT,
     ValidationError,
     isManager,
 
@@ -71,6 +75,11 @@
     get(id, user) {
       const r = Store.get(COLLECTION, id);
       return Requests.canView(r, user) ? r : null;
+    },
+
+    /** True if the search text appears in the request's ID, item, vendor, requester or reason. */
+    matches(r, q) {
+      return [r.number, r.itemName, r.vendor, r.requesterName, r.reason].join(' ').toLowerCase().includes(String(q).trim().toLowerCase());
     },
 
     /** Why the user can't decide on this request, or '' if they can. */
@@ -213,10 +222,49 @@
       });
     },
 
-    /** Latest timeline events across the requests this user can see. */
+    /** Add a comment. Anyone who can see the request can write, before or after the decision. */
+    addComment(id, user, text) {
+      requireUser(user);
+      const r = Requests.get(id, user);
+      if (!r) throw new ValidationError({ comment: 'This request is no longer available.' });
+      const body = String(text || '').trim();
+      if (!body) throw new ValidationError({ comment: 'Write a comment first.' });
+      if (body.length > MAX_COMMENT) throw new ValidationError({ comment: `Keep comments under ${MAX_COMMENT} characters.` });
+      const at = new Date().toISOString();
+      const comment = {
+        id: 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        at,
+        byId: user.id,
+        byName: user.fullName,
+        byRole: user.role,
+        text: body,
+      };
+      return Store.update(COLLECTION, id, {
+        comments: [...(r.comments || []), comment],
+        commentReads: { ...(r.commentReads || {}), [user.id]: at },
+      });
+    },
+
+    /** How many comments from other people this user hasn't seen yet. */
+    unreadComments(r, user) {
+      const seen = (r.commentReads || {})[user.id] || '';
+      return (r.comments || []).filter((c) => c.byId !== user.id && c.at > seen).length;
+    },
+
+    markCommentsRead(id, user) {
+      const r = Requests.get(id, user);
+      if (!r || !Requests.unreadComments(r, user)) return;
+      const last = r.comments[r.comments.length - 1].at;
+      Store.update(COLLECTION, id, { commentReads: { ...(r.commentReads || {}), [user.id]: last } });
+    },
+
+    /** Latest timeline events and comments across the requests this user can see. */
     recentActivity(user, limit = 6) {
       return Requests.visibleTo(user)
-        .flatMap((r) => (r.history || []).map((h) => ({ ...h, request: r })))
+        .flatMap((r) => [
+          ...(r.history || []).map((h) => ({ ...h, request: r })),
+          ...(r.comments || []).map((c) => ({ ...c, action: 'commented', request: r })),
+        ])
         .sort((a, b) => b.at.localeCompare(a.at))
         .slice(0, limit);
     },

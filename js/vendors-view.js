@@ -50,10 +50,7 @@
     return list.filter((v) => {
       if (filters.category && v.category !== filters.category) return false;
       if (filters.contract && Vendors.contractStatus(v).state !== filters.contract) return false;
-      if (q) {
-        const hay = [v.name, v.category, v.contactPerson, v.phone, v.email, v.city].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !Vendors.matches(v, q)) return false;
       return true;
     });
   }

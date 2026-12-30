@@ -86,6 +86,11 @@
       return Store.list(COLLECTION).sort(byName);
     },
 
+    /** True if the search text appears in any of the vendor's details. */
+    matches(v, q) {
+      return [v.name, v.category, v.contactPerson, v.phone, v.email, v.city].join(' ').toLowerCase().includes(String(q).trim().toLowerCase());
+    },
+
     get(id) {
       return Store.get(COLLECTION, id);
     },

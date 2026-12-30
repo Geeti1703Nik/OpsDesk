@@ -56,6 +56,7 @@
       root.dataset.auth = 'out';
       app.current = null;
       view.innerHTML = '';
+      if (window.OpsSearch) OpsSearch.clear(); // never leave results for the next person
       document.title = `${v.title} · OpsDesk`;
       authRoot.innerHTML = v.render();
       if (v.mount) v.mount(authRoot);

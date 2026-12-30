@@ -21,6 +21,9 @@
     search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
     alert: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>',
     check: '<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3.5A8 8 0 1 1 21 12z"/></svg>',
+    send: '<svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>',
+    print: '<svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>',
   };
 
   // Filters survive moving between pages during this visit.
@@ -45,15 +48,21 @@
       const day = localDay(r.createdAt);
       if (filters.from && day < filters.from) return false;
       if (filters.to && day > filters.to) return false;
-      if (q) {
-        const hay = [r.number, r.itemName, r.vendor, r.requesterName, r.reason].join(' ').toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
+      if (q && !Requests.matches(r, q)) return false;
       return true;
     });
   }
 
   const activeFilterCount = () => ['status', 'priority', 'from', 'to'].filter((k) => filters[k]).length + (filters.q.trim() ? 1 : 0);
+
+  /** Comment count for a table row, highlighted while there is something new to read. */
+  function commentChip(r) {
+    const total = (r.comments || []).length;
+    if (!total) return '';
+    const unread = Requests.unreadComments(r, Auth.current());
+    const label = `${total} comment${total === 1 ? '' : 's'}${unread ? `, ${unread} new` : ''}`;
+    return `<span class="clip ${unread ? 'clip-new' : ''}" title="${label}" aria-label="${label}">${icon.chat}${unread ? `${unread} new` : total}</span>`;
+  }
 
   // ------------------------------------------------------------ Table
   function rowsHTML(list, showRequester) {
@@ -65,6 +74,7 @@
           <td class="cell-main">
             <strong>${esc(r.itemName)}</strong>
             ${(r.documents || []).length ? `<span class="clip" title="${r.documents.length} document(s)">${icon.clip}${r.documents.length}</span>` : ''}
+            ${commentChip(r)}
           </td>
           <td>${UI.badge(r.status)}</td>
           <td>${priorityBadge(r.priority)}</td>
@@ -351,6 +361,27 @@
     return `<div class="decision decision-pending">${icon.alert}<div><strong>Waiting for a manager's decision</strong><small>You'll see the outcome here once it's reviewed.</small></div></div>`;
   }
 
+  /** The conversation, oldest first, with the user's own messages on the right. */
+  function commentsHTML(r, user) {
+    const list = r.comments || [];
+    if (!list.length) {
+      return `<p class="chat-empty muted">No comments yet. ${
+        r.requesterId === user.id ? 'Ask the manager a question or add details here.' : `Ask ${esc(r.requesterName)} a question here.`
+      }</p>`;
+    }
+    return list
+      .map((c) => {
+        const mine = c.byId === user.id;
+        return `
+        <div class="chat-msg ${mine ? 'is-mine' : ''}">
+          <div class="chat-meta"><strong>${mine ? 'You' : esc(c.byName)}</strong> <span class="tl-role">${esc(c.byRole)}</span></div>
+          <div class="chat-bubble">${esc(c.text)}</div>
+          <time class="muted" datetime="${esc(c.at)}">${esc(UI.dateTime(c.at))}</time>
+        </div>`;
+      })
+      .join('');
+  }
+
   function detailsHTML(r, user) {
     const docs = r.documents || [];
     return `
@@ -358,7 +389,7 @@
       <div class="detail-top">
         ${UI.badge(r.status)} ${priorityBadge(r.priority)}
       </div>
-      <h4 class="detail-title">${esc(r.itemName)}</h4>
+      <h4 class="detail-title" tabindex="-1" autofocus>${esc(r.itemName)}</h4>
       <dl class="facts">
         <div><dt>Quantity</dt><dd>${esc(r.quantity)}</dd></div>
         <div><dt>Estimated cost</dt><dd>${esc(UI.money(r.estimatedCost, r.currency))}</dd></div>
@@ -412,6 +443,19 @@
             )
             .join('')}
         </ol>
+      </section>
+
+      <section class="detail-sec">
+        <h5>Comments <span class="muted" data-chat-count>(${(r.comments || []).length})</span></h5>
+        <div class="chat" data-chat role="log" aria-label="Comments" tabindex="0">${commentsHTML(r, user)}</div>
+        <form class="chat-form form-field" data-chat-form data-field="comment" novalidate>
+          <div class="chat-row">
+            <textarea name="comment" rows="1" maxlength="${Requests.MAX_COMMENT}" aria-label="Write a comment" placeholder="Write a comment…"></textarea>
+            <button class="btn btn-primary" type="submit" aria-label="Send comment">${icon.send}<span>Send</span></button>
+          </div>
+          <p class="field-hint">Enter to send, Shift + Enter for a new line.</p>
+          <p class="field-error" role="alert"></p>
+        </form>
       </section>`;
   }
 
@@ -525,8 +569,12 @@
     });
   }
 
-  const decisionFooter = (r, user) =>
-    Requests.canDecide(r, user)
+  /** Drawer buttons: approve/reject while it's pending, print/PDF once it's approved. */
+  const drawerFooter = (r, user) =>
+    r.status === 'approved'
+      ? `<button class="btn btn-ghost" data-print-request>${icon.print}<span>Print</span></button>
+         <button class="btn btn-primary" data-pdf-request>${icon.download}<span>Download PDF</span></button>`
+      : Requests.canDecide(r, user)
       ? `<button class="btn btn-reject" data-decide="reject">${icon.x}<span>Reject</span></button>
          <button class="btn btn-approve" data-decide="approve">${icon.check}<span>Approve</span></button>`
       : '';
@@ -539,18 +587,76 @@
       return;
     }
     let current = r;
+    let unsubscribe = () => {};
+    // Reading or writing comments changes the list behind the drawer; redraw it on closing.
+    let listChanged = Requests.unreadComments(r, user) > 0;
     UI.modal({
       title: `<span class="pr-id">${esc(r.number)}</span>`,
       body: detailsHTML(r, user),
-      footer: decisionFooter(r, user),
+      footer: drawerFooter(r, user),
       variant: 'drawer',
       onMount(el) {
+        const toLatest = () => {
+          const chat = el.querySelector('[data-chat]');
+          chat.scrollTop = chat.scrollHeight;
+        };
+        const drawComments = () => {
+          const fresh = Requests.get(r.id, user);
+          if (!fresh) return;
+          el.querySelector('[data-chat]').innerHTML = commentsHTML(fresh, user);
+          el.querySelector('[data-chat-count]').textContent = `(${(fresh.comments || []).length})`;
+          toLatest();
+        };
+
+        toLatest();
+        Requests.markCommentsRead(r.id, user);
+        // Show comments added elsewhere (e.g. in another tab) while the drawer is open.
+        let shown = (r.comments || []).length;
+        unsubscribe = Store.subscribe(() => {
+          const fresh = Requests.get(r.id, user);
+          const n = fresh ? (fresh.comments || []).length : shown;
+          if (n === shown) return;
+          shown = n;
+          listChanged = true;
+          drawComments();
+          Requests.markCommentsRead(r.id, user);
+        });
+
+        el.addEventListener('submit', (e) => {
+          const form = e.target.closest('[data-chat-form]');
+          if (!form) return;
+          e.preventDefault();
+          const error = form.querySelector('.field-error');
+          try {
+            Requests.addComment(r.id, Auth.current(), form.comment.value);
+            form.reset();
+            form.classList.remove('invalid');
+            error.textContent = '';
+          } catch (err) {
+            if (!err.errors) console.error(err);
+            form.classList.add('invalid');
+            error.textContent = (err.errors && (err.errors.comment || err.errors._form)) || 'Your comment could not be sent. Please try again.';
+          }
+          form.comment.focus();
+        });
+        el.addEventListener('keydown', (e) => {
+          if (e.target.name !== 'comment' || e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+          e.preventDefault();
+          e.target.form.requestSubmit();
+        });
+        UI.clearFieldErrorOnInput(el);
+
         // Redraw the drawer in place after a decision, and refresh the list behind it.
         const refresh = (updated) => {
           current = updated;
+          const draft = el.querySelector('[data-chat-form] textarea').value;
           el.querySelector('.modal-body').innerHTML = detailsHTML(updated, user);
+          el.querySelector('[data-chat-form] textarea').value = draft;
+          toLatest();
           const foot = el.querySelector('.modal-foot');
           if (foot) foot.remove();
+          const buttons = drawerFooter(updated, user);
+          if (buttons) el.querySelector('.modal').insertAdjacentHTML('beforeend', `<footer class="modal-foot">${buttons}</footer>`);
           el.querySelector('.modal-body').classList.add('flash');
           app.render();
         };
@@ -568,6 +674,25 @@
             return openDecision(app, fresh, decide.dataset.decide, refresh);
           }
 
+          const output = e.target.closest('[data-print-request], [data-pdf-request]');
+          if (output) {
+            output.disabled = true;
+            try {
+              const fresh = Requests.get(current.id, user);
+              if (output.matches('[data-print-request]')) await RequestPDF.print(fresh);
+              else {
+                const file = await RequestPDF.create(fresh);
+                downloadBlob(file.blob, file.name);
+                app.toast(`${file.name} downloaded`, 'success');
+              }
+            } catch (err) {
+              console.error(err);
+              app.toast('The document could not be created. Please try again.', 'error');
+            }
+            output.disabled = false;
+            return;
+          }
+
           const view = e.target.closest('[data-view-doc]');
           const dl = e.target.closest('[data-download-doc]');
           if (!view && !dl) return;
@@ -579,6 +704,10 @@
           if (view) openPreview(app, rec);
           else downloadBlob(rec.blob, rec.name);
         });
+      },
+      onClose() {
+        unsubscribe();
+        if (listChanged && Auth.current()) app.render();
       },
     });
   }

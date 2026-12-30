@@ -302,3 +302,19 @@ deploy it to your live Netlify site?
 ```text
 Yes, push it
 ```
+
+## 28. Comments, Print / PDF and global search
+
+*30 December 2026*
+
+```text
+add these features Comments on purchase requests (manager and employee can chat) and  Print / Download as PDF for an approved purchase request and  Global search bar that searches across requests, vendors and inventory on both dashboards for manager and employee dashborads
+```
+
+## 29. Publish the new features
+
+*30 December 2026*
+
+```text
+Yes, publish both
+```
