@@ -16,6 +16,7 @@
     calendar: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
     vendor: '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/></svg>',
     box: '<svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+    globe: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
     chart: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
     arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   };
@@ -158,6 +159,10 @@
                 <span class="qi tone-teal">${icon.vendor}</span>
                 <span><strong>Vendors</strong><small>Contacts, contracts and ratings</small></span>
               </a>
+              <button type="button" class="quick-item" data-quick="companies">
+                <span class="qi tone-teal">${icon.globe}</span>
+                <span><strong>Famous companies</strong><small>Choose from ${Companies.count} and add them as vendors</small></span>
+              </button>
               <a href="#/inventory" class="quick-item">
                 <span class="qi tone-amber">${icon.box}</span>
                 <span><strong>Update stock</strong><small>Record items in or out</small></span>
@@ -194,6 +199,7 @@
         if (card) return go[card.dataset.card]();
         const act = e.target.closest('[data-open-request]');
         if (act) return OpsRequests.openDetails(app, act.dataset.openRequest);
+        if (e.target.closest('[data-quick="companies"]')) return OpsVendors.openDirectory(app, () => app.render());
         if (e.target.closest('[data-quick="request"]')) {
           OpsRequests.openCreateForm(app, () => {
             app.render();

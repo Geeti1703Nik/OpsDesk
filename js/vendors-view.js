@@ -24,6 +24,8 @@
     calendar: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   };
 
+  icon.globe = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+
   const filters = { q: '', category: '', contract: '' };
   const CONTRACT_FILTERS = { expiring: 'Ending within 60 days', expired: 'Expired', active: 'Active' };
 
@@ -68,7 +70,8 @@
     const states = all.map((v) => Vendors.contractStatus(v).state);
     const expiring = states.filter((s) => s === 'expiring').length;
     const expired = states.filter((s) => s === 'expired').length;
-    const avg = all.length ? all.reduce((s, v) => s + Number(v.rating || 0), 0) / all.length : 0;
+    const rated = all.filter((v) => Number(v.rating) > 0);
+    const avg = rated.length ? rated.reduce((s, v) => s + Number(v.rating), 0) / rated.length : 0;
     const tile = (tone, ic, value, label, filter, i) => `
       <button type="button" class="card stat reveal tone-${tone} ${filter && filters.contract === filter ? 'is-active' : ''}"
         ${filter ? `data-stat-filter="${filter}"` : 'data-stat-filter=""'} style="--d:${i * 50}ms">
@@ -91,7 +94,10 @@
           <div class="empty-icon">${icon.vendor}</div>
           <h3>No vendors added</h3>
           <p class="muted">Add your suppliers here. They'll appear in the Vendor dropdown when someone raises a purchase request.</p>
-          <button class="btn btn-primary" data-add-vendor style="margin-top:18px">${icon.plus}<span>Add vendor</span></button>
+          <div class="empty-actions">
+            <button class="btn btn-primary" data-browse>${icon.globe}<span>Choose famous companies</span></button>
+            <button class="btn btn-ghost" data-add-vendor>${icon.plus}<span>Add vendor</span></button>
+          </div>
         </div>`;
     }
     const list = applyFilters(all);
@@ -111,13 +117,17 @@
                       class="${Vendors.contractStatus(v).state === 'expiring' ? 'row-warn' : Vendors.contractStatus(v).state === 'expired' ? 'row-expired' : ''}">
                     <td class="cell-main"><strong>${esc(v.name)}</strong><span class="cat-chip">${esc(v.category)}</span></td>
                     <td class="contact">
-                      <span>${esc(v.contactPerson)}</span>
+                      ${
+                        v.contactPerson || v.phone || v.email
+                          ? `<span>${esc(v.contactPerson)}</span>
                       <small class="muted">${icon.phone}${esc(v.phone)}</small>
-                      <small class="muted">${icon.mail}${esc(v.email)}</small>
+                      <small class="muted">${icon.mail}${esc(v.email)}</small>`
+                          : `<button type="button" class="link link-btn" data-edit="${esc(v.id)}">Add contact details</button>`
+                      }
                     </td>
                     <td>${esc(v.city)}</td>
-                    <td class="nowrap"><span class="contract-date">${esc(UI.date(v.contractEnd))}</span>${contractBadge(v)}</td>
-                    <td>${stars(Number(v.rating))}</td>
+                    <td class="nowrap"><span class="contract-date">${v.contractEnd ? esc(UI.date(v.contractEnd)) : '<span class="muted">Not set</span>'}</span>${contractBadge(v)}</td>
+                    <td>${Number(v.rating) ? stars(Number(v.rating)) : '<span class="muted">Not rated</span>'}</td>
                     <td class="row-actions">
                       <button class="icon-btn icon-btn-sm" data-edit="${esc(v.id)}" aria-label="Edit ${esc(v.name)}" title="Edit">${icon.edit}</button>
                       <button class="icon-btn icon-btn-sm icon-btn-danger" data-delete="${esc(v.id)}" aria-label="Delete ${esc(v.name)}" title="Delete">${icon.trash}</button>
@@ -287,7 +297,76 @@
     });
   }
 
+  /** Pick any number of famous companies and add them as vendors. */
+  function openDirectory(app, onAdded, q = '') {
+    const chosen = new Set();
+    UI.modal({
+      title: 'Choose famous companies',
+      body: `
+        <div class="dir-tools">
+          <div class="search search-inline">${icon.search}<input type="search" id="dir-q" value="${esc(q)}" maxlength="100" placeholder="Search company, city or country…" aria-label="Search companies" autofocus /></div>
+          <select id="dir-category" class="select" aria-label="Category">
+            <option value="">All categories</option>
+            ${Companies.CATEGORIES.map((c) => `<option>${esc(c)}</option>`).join('')}
+          </select>
+        </div>
+        <p class="dir-count muted" id="dir-count" role="status"></p>
+        <div class="dir-list" id="dir-list"></div>
+        <p class="muted small dir-note">Names and head-office cities only. Add your own contact, contract and rating after choosing a company.</p>`,
+      footer: `
+        <button class="btn btn-ghost" data-close type="button">Cancel</button>
+        <button class="btn btn-primary" id="dir-add" type="button" disabled></button>`,
+      onMount(el, close) {
+        const search = el.querySelector('#dir-q');
+        const category = el.querySelector('#dir-category');
+        const list = el.querySelector('#dir-list');
+        const add = el.querySelector('#dir-add');
+        const drawButton = () => {
+          add.disabled = !chosen.size;
+          add.innerHTML = `${icon.plus}<span>${chosen.size ? `Add ${chosen.size} vendor${chosen.size === 1 ? '' : 's'}` : 'Add vendors'}</span>`;
+        };
+        const draw = () => {
+          const found = Companies.available({ q: search.value, category: category.value });
+          el.querySelector('#dir-count').textContent = `${found.length} ${found.length === 1 ? 'company' : 'companies'} to choose from`;
+          list.innerHTML = found.length
+            ? found
+                .map(
+                  (c) => `
+                <label class="dir-item"><input type="checkbox" value="${esc(c.name)}" ${chosen.has(c.name) ? 'checked' : ''} />
+                  <span class="dir-text"><strong>${esc(c.name)}</strong><small class="muted">${esc(Companies.place(c))}</small></span>
+                  <span class="cat-chip">${esc(c.category)}</span></label>`
+                )
+                .join('')
+            : '<p class="dir-empty muted">No company to add matches. It may already be in your vendor list.</p>';
+          list.scrollTop = 0;
+        };
+        search.addEventListener('input', draw);
+        category.addEventListener('change', draw);
+        list.addEventListener('change', (e) => {
+          if (e.target.checked) chosen.add(e.target.value);
+          else chosen.delete(e.target.value);
+          drawButton();
+        });
+        add.addEventListener('click', () => {
+          try {
+            const user = Auth.current();
+            const added = [...chosen].map((name) => Vendors.addCompany(name, user));
+            close();
+            app.toast(added.length === 1 ? `${added[0].name} added` : `${added.length} vendors added`, 'success');
+            onAdded();
+          } catch (err) {
+            if (!err.errors) console.error(err);
+            app.toast(err.errors ? err.message : 'The companies could not be added. Please try again.', 'error');
+          }
+        });
+        draw();
+        drawButton();
+      },
+    });
+  }
+
   window.OpsVendors = {
+    openDirectory,
     setFilters(f) {
       Object.keys(filters).forEach((k) => (filters[k] = ''));
       Object.assign(filters, f);
@@ -307,6 +386,7 @@
             <p class="muted">Supplier contacts, contracts and ratings. Vendors added here appear in purchase requests.</p>
           </div>
           <div class="page-actions">
+            <button class="btn btn-ghost" data-browse>${icon.globe}<span>Famous companies</span></button>
             <button class="btn btn-primary" data-add-vendor>${icon.plus}<span>Add vendor</span></button>
           </div>
         </div>
@@ -366,6 +446,7 @@
       };
 
       page.addEventListener('click', (e) => {
+        if (e.target.closest('[data-browse]')) return openDirectory(app, rerenderAll);
         if (e.target.closest('[data-add-vendor]')) return openForm(app, null, rerenderAll);
         if (e.target.closest('[data-clear-filters]')) {
           Object.keys(filters).forEach((k) => (filters[k] = ''));

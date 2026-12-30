@@ -20,6 +20,8 @@
     inventory: '<svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
   };
 
+  icon.companies = icon.vendors;
+
   let options = []; // what each visible option does when chosen
   let active = -1;
 
@@ -59,6 +61,16 @@
       side: (i) => (Inventory.isLow(i) ? '<span class="gs-low">Low stock</span>' : ''),
       open: (i) => (window.OpsInventory.setFilters({ q: i.name, location: i.location }), goTo('inventory')),
       all: (q) => (window.OpsInventory.setFilters({ q }), goTo('inventory')),
+    },
+    {
+      key: 'companies',
+      label: 'Famous companies you can add',
+      find: (q) => Companies.available({ q }),
+      title: (c) => c.name,
+      sub: (c) => `${c.category} · ${Companies.place(c)}`,
+      side: () => '',
+      open: (c) => window.OpsVendors.openDirectory(window.OpsDesk, () => window.OpsDesk.render(), c.name),
+      all: (q) => window.OpsVendors.openDirectory(window.OpsDesk, () => window.OpsDesk.render(), q),
     },
   ];
 

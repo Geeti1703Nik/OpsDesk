@@ -157,22 +157,115 @@
 
   // ------------------------------------------------------------ New request form
   /** Vendor <select> built from the Vendors page. Expiring/expired contracts are flagged. */
-  function vendorSelect() {
-    const vendors = Vendors.list();
-    if (!vendors.length) {
-      return `<select id="f-vendorId" name="vendorId" disabled><option>No vendors saved yet</option></select>
-        <p class="field-hint">Add vendors on the <a href="#/vendors" data-close class="link">Vendors page</a> first, then raise the request.</p>`;
-    }
-    return `<select id="f-vendorId" name="vendorId">
-      <option value="" selected disabled>Choose a vendor</option>
-      ${vendors
-        .map((v) => {
+  /** Searchable vendor field: saved vendors first, then the directory of famous companies. */
+  function vendorPicker() {
+    return `
+      <div class="vpick">
+        <input id="f-vendorId" type="text" role="combobox" autocomplete="off" maxlength="100" placeholder="Search or choose from ${Companies.count} famous companies"
+          aria-autocomplete="list" aria-expanded="false" aria-controls="vpick-list" />
+        <input type="hidden" name="vendorId" /><input type="hidden" name="company" />
+        <div class="vpick-list" id="vpick-list" role="listbox" aria-label="Vendors" hidden></div>
+      </div>`;
+  }
+
+  function mountVendorPicker(form) {
+    const input = form.querySelector('#f-vendorId');
+    const list = form.querySelector('#vpick-list');
+    let options = [];
+    let active = -1;
+
+    const pick = (o) => {
+      form.elements.vendorId.value = o && o.id ? o.id : '';
+      form.elements.company.value = o && !o.id ? o.name : '';
+      if (o) input.value = o.name;
+    };
+    const close = () => {
+      list.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    };
+    const draw = (q) => {
+      options = [];
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
+      const row = (o, sub) => {
+        options.push(o);
+        const n = options.length - 1;
+        return `<div class="vpick-item" role="option" id="vpick-${n}" data-pick="${n}" aria-selected="false"><strong>${esc(o.name)}</strong><small>${esc(sub)}</small></div>`;
+      };
+      const group = (label, rows) => (rows.length ? `<div role="group" aria-label="${esc(label)}"><div class="vpick-head" aria-hidden="true">${esc(label)}</div>${rows.join('')}</div>` : '');
+
+      const saved = Vendors.list().filter((v) => !q || Vendors.matches(v, q));
+      const found = Companies.available({ q });
+      let html = group(
+        'Your vendors',
+        saved.map((v) => {
           const st = Vendors.contractStatus(v).state;
-          const note = st === 'expired' ? ' (contract expired)' : st === 'expiring' ? ' (contract ending soon)' : '';
-          return `<option value="${esc(v.id)}">${esc(v.name)} · ${esc(v.category)}${note}</option>`;
+          return row({ id: v.id, name: v.name }, v.category + (st === 'expired' ? ' · contract expired' : st === 'expiring' ? ' · contract ending soon' : ''));
         })
-        .join('')}
-    </select>`;
+      );
+      Companies.CATEGORIES.forEach((cat) => {
+        html += group(`Famous companies: ${cat}`, found.filter((c) => c.category === cat).map((c) => row({ name: c.name }, Companies.place(c))));
+      });
+      list.innerHTML = html || `<p class="vpick-empty">No company matches “${esc(q)}”. You can add it on the <a href="#/vendors" data-close class="link">Vendors page</a>.</p>`;
+      list.hidden = false;
+      list.scrollTop = 0;
+      input.setAttribute('aria-expanded', 'true');
+    };
+    const setActive = (n) => {
+      if (!options.length) return;
+      active = (n + options.length) % options.length;
+      list.querySelectorAll('[data-pick]').forEach((el, i) => {
+        el.classList.toggle('is-active', i === active);
+        el.setAttribute('aria-selected', String(i === active));
+        if (i === active) el.scrollIntoView({ block: 'nearest' });
+      });
+      input.setAttribute('aria-activedescendant', `vpick-${active}`);
+    };
+    const choose = (n) => {
+      if (!options[n]) return;
+      pick(options[n]);
+      close();
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      const wrap = input.closest('[data-field]');
+      wrap.classList.remove('invalid');
+      wrap.querySelector('.field-error').textContent = '';
+    };
+
+    input.addEventListener('input', () => {
+      pick(null);
+      draw(input.value.trim());
+    });
+    // Opening the list again shows everything, so a choice is easy to change.
+    input.addEventListener('click', () => list.hidden && draw(''));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (list.hidden) draw('');
+        setActive(e.key === 'ArrowDown' ? active + 1 : active < 0 ? -1 : active - 1);
+      } else if (e.key === 'Enter' && !list.hidden) {
+        e.preventDefault();
+        choose(active < 0 ? 0 : active);
+      } else if (e.key === 'Escape' && !list.hidden) {
+        e.preventDefault();
+        e.stopPropagation(); // close the list, not the whole form
+        close();
+      }
+    });
+    list.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the field
+    list.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-pick]');
+      if (el) choose(Number(el.dataset.pick));
+    });
+    input.addEventListener('blur', () => {
+      // A full name typed by hand counts as choosing it.
+      if (!form.elements.vendorId.value && !form.elements.company.value) {
+        const typed = input.value.trim().toLowerCase();
+        const exact = typed && options.find((o) => o.name.toLowerCase() === typed);
+        if (exact) pick(exact);
+      }
+      close();
+    });
   }
 
   function field(name, label, control, hint = '') {
@@ -208,7 +301,7 @@
           ${field('quantity', 'Quantity', `<input id="f-quantity" name="quantity" type="number" min="1" step="1" inputmode="numeric" value="${pre('quantity')}" placeholder="0" />`, prefill.quantityHint ? esc(prefill.quantityHint) : '')}
           ${field('estimatedCost', `Estimated cost (${esc(currency)})`, `<input id="f-estimatedCost" name="estimatedCost" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" ${prefilled ? 'autofocus' : ''} />`, 'Total for all units')}
         </div>
-        ${field('vendorId', 'Vendor', vendorSelect())}
+        ${field('vendorId', 'Vendor', vendorPicker())}
         <div class="form-field" data-field="priority">
           <span class="label" id="prio-label">Priority</span>
           <div class="segmented" role="radiogroup" aria-labelledby="prio-label">
@@ -249,6 +342,7 @@
         const alertBox = el.querySelector('.form-alert');
         const docField = el.querySelector('[data-field="documents"]');
         UI.clearFieldErrorOnInput(form);
+        mountVendorPicker(form);
 
         const setDocError = (msg) => {
           docField.classList.toggle('invalid', !!msg);

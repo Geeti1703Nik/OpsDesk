@@ -110,7 +110,9 @@
       requireUser(user);
       const errors = {};
       const itemName = String(data.itemName || '').trim().replace(/\s+/g, ' ');
-      const vendorRec = data.vendorId ? Store.get('vendors', String(data.vendorId)) : null;
+      // The vendor is a saved one, or a company picked from the directory (added on success).
+      const company = data.company ? Companies.get(String(data.company)) : null;
+      let vendorRec = data.vendorId ? Store.get('vendors', String(data.vendorId)) : null;
       // Optional link to the inventory item this request restocks (ignored if it doesn't exist).
       const invItem = data.inventoryItemId ? Store.get('inventory', String(data.inventoryItemId)) : null;
       const reason = String(data.reason || '').trim();
@@ -129,8 +131,8 @@
       else if (!Number.isFinite(cost) || cost <= 0) errors.estimatedCost = 'Estimated cost must be greater than 0.';
       else if (cost > 100000000) errors.estimatedCost = 'Estimated cost looks too large. Check the amount.';
 
-      if (!data.vendorId) errors.vendorId = 'Choose a vendor.';
-      else if (!vendorRec) errors.vendorId = 'That vendor no longer exists. Choose another one.';
+      if (!data.vendorId && !company) errors.vendorId = 'Choose a vendor from the list.';
+      else if (!vendorRec && !company) errors.vendorId = 'That vendor no longer exists. Choose another one.';
 
       if (!PRIORITIES.includes(data.priority)) errors.priority = 'Choose a priority.';
 
@@ -142,6 +144,8 @@
       if (fileError) errors.documents = fileError;
 
       if (Object.keys(errors).length) throw new ValidationError(errors);
+
+      if (!vendorRec) vendorRec = Vendors.addCompany(company.name, user);
 
       const record = Store.create(COLLECTION, {
         number: nextNumber(),

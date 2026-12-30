@@ -318,3 +318,19 @@ add these features Comments on purchase requests (manager and employee can chat)
 ```text
 Yes, publish both
 ```
+
+## 30. Famous companies as vendors
+
+*30 December 2026*
+
+```text
+add most of the famous companies worldwide on the vendor section to select on both dashboards for manager and employee
+```
+
+## 31. Publish the famous companies feature
+
+*30 December 2026*
+
+```text
+Yes, publish both
+```

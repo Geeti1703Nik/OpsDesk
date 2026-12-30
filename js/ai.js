@@ -100,8 +100,8 @@
         name: v.name,
         category: v.category,
         city: v.city,
-        rating: v.rating,
-        contractEnds: v.contractEnd,
+        rating: Number(v.rating) || null, // null = not rated yet
+        contractEnds: v.contractEnd || null,
         contractDaysLeft: Vendors.daysUntil(v.contractEnd),
         contractState: c.state,
         requests: vr.length,

@@ -63,6 +63,7 @@ js/ui.js          Shared helpers: escaping, money/date formatting, badges, modal
 js/docs.js        Docs: uploaded files in IndexedDB (type/size/signature checks)
 js/requests.js    Requests: create, visibility rules, approve/reject service
 js/request-pdf.js Approved request as an A4 page: print and PDF download
+js/companies.js   Directory of famous companies that can be picked as vendors
 js/vendors.js     Vendors: validation, create/update/delete, contract status
 js/inventory.js   Inventory: items, Stock In/Out with movement log, low-stock rules
 js/reports.js     Dashboard figures, chart data and CSV export
@@ -103,7 +104,7 @@ js/app.js         Login gate, router, theme, mobile sidebar, toasts, logout
 
 ## Purchase Requests
 
-- Anyone logged in can raise a request: Item Name, Quantity, Estimated Cost, Vendor (dropdown of saved vendors),
+- Anyone logged in can raise a request: Item Name, Quantity, Estimated Cost, Vendor (saved vendors or a famous company),
   Priority (Low / Medium / High), Reason, and up to 5 documents (PDF, PNG, JPG, WEBP; 5 MB each).
 - Each request gets a sequential ID (`PR-0001`, `PR-0002`, …) and starts as **Pending**.
 - Employees see only their own requests; Managers see everyone's (with a "Requested by" column).
@@ -145,12 +146,18 @@ this browser only, and they are **not** included in the JSON backup export.
 ## Vendors
 
 - Add, edit and delete vendors: Vendor Name (unique), Category, Contact Person, Phone, Email,
-  City, Contract End Date and Rating (1–5 stars). All fields are required.
+  City, Contract End Date and Rating (1–5 stars). All fields are required in the form.
 - Contracts ending within **60 days** get an amber "Ends in N days" badge; past ones a red "Expired" badge.
   Change the window with `EXPIRY_WARNING_DAYS` in `js/vendors.js`.
 - Stat tiles at the top show totals; click "Contracts ending" or "Expired" to filter. There's also
   search plus Category and Contract filters.
-- The purchase request form's Vendor field is a dropdown of these vendors (expiring/expired ones are labelled).
+- **Famous companies:** a built-in directory of 374 companies from 33 countries, for employees and managers.
+  Open it from the Vendors page or the dashboard's quick actions, tick as many as you need and add them.
+  It only holds names, categories and head-office cities (from general knowledge, so check before relying on them).
+  Contact, contract and rating stay empty until you add them. Being listed doesn't mean a company supplies SwiftSupply.
+  Edit the list in `js/companies.js`.
+- The purchase request form's Vendor field is searchable: your vendors first (expiring/expired ones are labelled),
+  then the directory. Submitting with a directory company also adds it to Vendors.
   Requests store the vendor's id plus a copy of its name, so deleting or renaming a vendor never changes past requests.
 
 ## Inventory

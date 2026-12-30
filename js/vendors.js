@@ -8,7 +8,8 @@
   'use strict';
 
   const COLLECTION = 'vendors';
-  const CATEGORIES = ['Packaging', 'Logistics', 'Raw Material', 'IT', 'Office Supplies', 'Maintenance', 'Services', 'Other'];
+  const CATEGORIES = ['Packaging', 'Logistics', 'Raw Material', 'IT', 'Office Supplies', 'Maintenance', 'Services',
+    'Electronics', 'Food & Beverage', 'Automotive', 'Retail', 'Energy', 'Healthcare', 'Telecom', 'Finance', 'Other'];
   const EXPIRY_WARNING_DAYS = 60;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   const PHONE_RE = /^\+?[\d\s\-().]{6,20}$/;
@@ -99,6 +100,30 @@
       if (!user) throw new ValidationError({ _form: 'Your session has ended. Please log in again.' });
       const v = validate(data);
       return Store.create(COLLECTION, { ...v, createdById: user.id, createdByName: user.fullName });
+    },
+
+    /**
+     * Add a company from the directory (js/companies.js), or return the vendor
+     * that already has its name. Contact, contract and rating start empty.
+     */
+    addCompany(name, user) {
+      if (!user) throw new ValidationError({ _form: 'Your session has ended. Please log in again.' });
+      const c = Companies.get(name);
+      if (!c) throw new ValidationError({ _form: 'That company is not in the directory.' });
+      const existing = Store.list(COLLECTION).find((v) => v.name.toLowerCase() === c.name.toLowerCase());
+      if (existing) return existing;
+      return Store.create(COLLECTION, {
+        name: c.name,
+        category: c.category,
+        city: Companies.place(c),
+        contactPerson: '',
+        phone: '',
+        email: '',
+        contractEnd: '',
+        rating: 0,
+        createdById: user.id,
+        createdByName: user.fullName,
+      });
     },
 
     update(id, data, user) {
